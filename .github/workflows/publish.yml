@@ -1,0 +1,74 @@
+name: Publish to npm
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['package.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Pack the tested build
+        run: npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-npm
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+      - name: Publish only a newer stable version
+        env:
+          EXPECTED_NAME: '@jugaaadi/joystick'
+        run: |
+          set -euo pipefail
+          npm install -g npm@11
+          tar -xOf ./*.tgz package/package.json > package.json
+          test "$(node -p "require('./package.json').name")" = "$EXPECTED_NAME"
+          latest=$(npm view "$EXPECTED_NAME" version --registry=https://registry.npmjs.org/)
+          next=$(node -p "require('./package.json').version")
+          if [[ ! "$next" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ! "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected stable versions. Check package.json and npm latest."
+            exit 1
+          fi
+          if [[ "$next" == "$latest" || "$(printf '%s\n' "$latest" "$next" | sort -V | tail -1)" != "$next" ]]; then
+            echo "Skipped $next. npm latest is $latest." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          npm publish ./*.tgz --ignore-scripts --access public --provenance --registry=https://registry.npmjs.org/
+          echo "Published $EXPECTED_NAME@$next" >> "$GITHUB_STEP_SUMMARY"
