@@ -115,16 +115,23 @@ test('fieldRows is ignored while `fields` is also given', async () => {
 group('OMITTING `fieldRows` CHANGES NOTHING — same as omitting `fields`');
 
 test('no `fields` and no `fieldRows`: no switch is drawn', async () => {
-  const host = await mount({});
+  const host = await mount({ fieldsToggle: true });
   assert.equal(host.querySelector('[data-testid="jy-fields-switch"]'), null);
 });
 
 test('an empty `fieldRows` array behaves like omitting it entirely', async () => {
-  const host = await mount({ fieldRows: [] });
+  const host = await mount({ fieldRows: [], fieldsToggle: true });
   assert.equal(host.querySelector('[data-testid="jy-fields-switch"]'), null);
 });
 
 group('THE DESCRIPTOR PATH RENDERS REAL ROWS, WIRED TO THE REAL PEER INPUT');
+
+test('fieldRows shows the switch only when requested', async () => {
+  const hidden = await mount({ fieldRows: ROWS });
+  assert.equal(hidden.querySelector('[data-testid="jy-fields-switch"]'), null);
+  const shown = await mount({ fieldRows: ROWS, fieldsToggle: true });
+  assert.ok(shown.querySelector('[data-testid="jy-fields-switch"]'));
+});
 
 test('one row per descriptor, each labelled and carrying its own test id', async () => {
   const host = await mount({ fieldRows: ROWS, fieldsOpen: true });

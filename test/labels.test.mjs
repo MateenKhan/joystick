@@ -163,7 +163,7 @@ test('labels.operationGroup overrides the fallback', async () => {
 group('THE FIELDS SWITCH — its visible name, its accessible name, and its title');
 
 test('default: caption "123", no aria-label, title names what pressing it does', async () => {
-  const host = await mount({ fields: FIELDS, fieldsOpen: false });
+  const host = await mount({ fields: FIELDS, fieldsToggle: true, fieldsOpen: false });
   const sw = host.querySelector('[data-testid="jy-fields-switch"]');
   assert.equal(sw.querySelector('.jy-fieldswitch-name').textContent, '123');
   assert.equal(sw.getAttribute('aria-label'), null, 'a default consumer should see no aria-label attribute at all');
@@ -171,13 +171,13 @@ test('default: caption "123", no aria-label, title names what pressing it does',
 });
 
 test('default while open: title names showing the pad', async () => {
-  const host = await mount({ fields: FIELDS, fieldsOpen: true });
+  const host = await mount({ fields: FIELDS, fieldsToggle: true, fieldsOpen: true });
   const sw = host.querySelector('[data-testid="jy-fields-switch"]');
   assert.equal(sw.getAttribute('title'), 'Show the pad');
 });
 
 test('labels.fieldsSwitchName overrides the visible caption', async () => {
-  const host = await mount({ fields: FIELDS, fieldsOpen: false, labels: { fieldsSwitchName: '#' } });
+  const host = await mount({ fields: FIELDS, fieldsToggle: true, fieldsOpen: false, labels: { fieldsSwitchName: '#' } });
   const sw = host.querySelector('[data-testid="jy-fields-switch"]');
   assert.equal(sw.querySelector('.jy-fieldswitch-name').textContent, '#');
 });
@@ -185,6 +185,7 @@ test('labels.fieldsSwitchName overrides the visible caption', async () => {
 test('labels.fieldsSwitchAriaLabel sets an explicit accessible name', async () => {
   const host = await mount({
     fields: FIELDS,
+    fieldsToggle: true,
     fieldsOpen: false,
     labels: { fieldsSwitchAriaLabel: 'Toggle number entry' },
   });
@@ -195,6 +196,7 @@ test('labels.fieldsSwitchAriaLabel sets an explicit accessible name', async () =
 test('labels.fieldsSwitchTitleOpen / fieldsSwitchTitleClosed override the title in each state', async () => {
   const closed = await mount({
     fields: FIELDS,
+    fieldsToggle: true,
     fieldsOpen: false,
     labels: { fieldsSwitchTitleOpen: 'Numbers on', fieldsSwitchTitleClosed: 'Numbers off' },
   });
@@ -204,6 +206,7 @@ test('labels.fieldsSwitchTitleOpen / fieldsSwitchTitleClosed override the title 
   );
   const open = await mount({
     fields: FIELDS,
+    fieldsToggle: true,
     fieldsOpen: true,
     labels: { fieldsSwitchTitleOpen: 'Numbers on', fieldsSwitchTitleClosed: 'Numbers off' },
   });
@@ -216,7 +219,7 @@ test('labels.fieldsSwitchTitleOpen / fieldsSwitchTitleClosed override the title 
 group('NOBODY PASSING `labels` AT ALL SEES NO CHANGE — the load-bearing case');
 
 test('omitting `labels` entirely renders every default exactly as 0.0.3 did', async () => {
-  const host = await mount({ operations: ['move', 'rotate'], axes: ['x', 'z'], fields: FIELDS });
+  const host = await mount({ operations: ['move', 'rotate'], axes: ['x', 'z'], fields: FIELDS, fieldsToggle: true });
   assert.equal(host.querySelector('[data-testid="jy-mode"] .jy-mode-name').textContent, 'Move');
   assert.ok(host.querySelector('.jy-labels').textContent.includes('+X'));
   assert.equal(host.querySelector('.jy-base').getAttribute('aria-label'), 'Joystick');
