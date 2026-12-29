@@ -170,11 +170,19 @@ test('picking an operation reports it — the vocabulary is not frozen', async (
   assert.deepEqual(seen, ['rotate'], `picking rotate reported ${JSON.stringify(seen)}`);
 });
 
-group('THE SWITCH IS A SWITCH, AND IT IS REACHABLE FROM BOTH MODES');
+group('FIELDS SWITCH VISIBILITY');
+
+test('fieldsOpen controls the mode without a switch by default', async () => {
+  for (const open of [true, false]) {
+    const host = await mount({ fields: FIELDS, fieldsOpen: open });
+    assert.equal(host.querySelector('[data-testid="jy-fields-switch"]'), null);
+    assert.equal(Boolean(host.querySelector('[data-testid="jy-fields"]')), open);
+  }
+});
 
 test('it reports `switch` with a checked state, in both modes', async () => {
   for (const open of [true, false]) {
-    const host = await mount({ fields: FIELDS, fieldsOpen: open });
+    const host = await mount({ fields: FIELDS, fieldsToggle: true, fieldsOpen: open });
     const sw = host.querySelector('[data-testid="jy-fields-switch"]');
     assert.ok(sw, `no switch while fieldsOpen=${open} — the mode would be one-way`);
     assert.equal(sw.getAttribute('role'), 'switch', 'it does not report as a switch');
@@ -187,6 +195,7 @@ test('pressing it asks the consumer to change mode', async () => {
   const seen = [];
   const host = await mount({
     fields: FIELDS,
+    fieldsToggle: true,
     fieldsOpen: false,
     onFieldsOpenChange: (v) => seen.push(v),
   });
@@ -196,7 +205,7 @@ test('pressing it asks the consumer to change mode', async () => {
 });
 
 test('uncontrolled: it opens on its own when nobody owns the state', async () => {
-  const host = await mount({ fields: FIELDS });
+  const host = await mount({ fields: FIELDS, fieldsToggle: true });
   assert.ok(host.querySelector('.jy-base'), 'it did not start on the pad');
   host.querySelector('[data-testid="jy-fields-switch"]').click();
   await tick();

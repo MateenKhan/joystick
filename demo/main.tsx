@@ -231,6 +231,7 @@ function App() {
       <div className="dock">
         <Joystick
           label="Shelf"
+          fieldsToggle
           fieldsOpen={fieldsOpen}
           onFieldsOpenChange={setFieldsOpen}
           fields={(['x', 'y', 'z'] as const).map((axis) => (

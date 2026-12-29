@@ -156,6 +156,25 @@ export type JoystickProps = {
   /** Controlled fields mode. Omit to let the component own it. */
   fieldsOpen?: boolean;
   onFieldsOpenChange?: (open: boolean) => void;
+  /**
+   * Whether the fields-mode switch — the button that throws between the pad
+   * and `fields`/`fieldRows` by hand — is drawn at all. DEFAULT: `false`, so
+   * a consumer that passes `fields` or `fieldRows` but says nothing about
+   * this sees no switch anywhere in the component.
+   *
+   * Named to match `zToggle` just above: `zToggle` gates whether the Z
+   * switch is drawn, `fieldsToggle` gates whether the fields switch is drawn
+   * — same word, same shape, same place in the sidebar (or under the rows,
+   * in fields mode) either way.
+   *
+   * The switch is only ever the AFFORDANCE for `fieldsOpen`, never the only
+   * way to drive it. `fieldsOpen` / `onFieldsOpenChange` behave identically
+   * whether or not this is set: a consumer that controls `fieldsOpen` itself
+   * still opens and closes fields mode on its own value, with no switch on
+   * screen at all. Hiding the button must never silently disable the
+   * feature it operates — see the module doc comment for why.
+   */
+  fieldsToggle?: boolean;
 
   disabled?: boolean;
   collapsible?: boolean; // default true
@@ -215,6 +234,7 @@ export function Joystick(props: JoystickProps): ReactElement {
     fieldRows,
     fieldsOpen: fieldsOpenProp,
     onFieldsOpenChange,
+    fieldsToggle = false,
     disabled = false,
     collapsible = true,
     defaultCollapsed = false,
@@ -365,8 +385,14 @@ export function Joystick(props: JoystickProps): ReactElement {
    * make it toggle switch". The Z toggle in this very component was already
    * the right shape, so this reuses its markup rather than inventing a second
    * switch that would drift from it.
+   *
+   * Gated on `fieldsToggle` as well as `hasFields` (0.0.5) - the switch is an
+   * optional AFFORDANCE for `fieldsOpen`, not the feature itself. A consumer
+   * that omits `fieldsToggle` gets fields mode with no switch on screen; one
+   * that still wants the button asks for it explicitly. Either way
+   * `fieldsOpen` / `onFieldsOpenChange` below are untouched by this gate.
    */
-  const fieldsSwitch = hasFields ? (
+  const fieldsSwitch = hasFields && fieldsToggle ? (
     <button
       type="button"
       className={`jy-fieldswitch${fieldsOpen ? ' jy-fieldswitch--on' : ''}`}

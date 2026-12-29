@@ -139,7 +139,9 @@ Available: `move`, `rotate`, `scale`, `extrude`, `fillet`. Each ships an icon. T
 
 ## Fields mode
 
-A switch that replaces the wheel with a bank of number inputs, one per row — for when typing an exact value matters as much as dragging one. Omit both `fields` and `fieldRows` and nothing changes: no switch is drawn, the pad behaves exactly as it always has.
+Fields mode replaces the wheel with a bank of number inputs, one per row. Supply either `fields` or `fieldRows` to enable it.
+
+Pass `fieldsToggle` to show a switch between the pad and the inputs. The switch is hidden by default. You can also control the mode with `fieldsOpen` from your own UI.
 
 There are two doors in, and they render into the same slot:
 
@@ -148,6 +150,7 @@ There are two doors in, and they render into the same slot:
 
   ```tsx
   <Joystick
+    fieldsToggle
     fieldRows={[
       { id: 'x', label: 'X', valueMm: pos.x, onChangeMm: (mm) => setPos((p) => ({ ...p, x: mm })) },
       { id: 'y', label: 'Y', valueMm: pos.y, onChangeMm: (mm) => setPos((p) => ({ ...p, y: mm })) },
@@ -278,6 +281,7 @@ A light preset ships as a modifier: `<Joystick className="jy-root--light" />`.
 | `rotateSnapDeg` | `number` | `15` | Snap rotation to this many degrees. `0` = free. |
 | `fields` | `ReactNode` | — | Fields mode, hand-built: your own rows, replacing the pad while open. See [Fields mode](#fields-mode). Wins over `fieldRows` if both are given. |
 | `fieldRows` | `JoystickFieldRow[]` | — | Fields mode, declarative: row descriptions this package renders with the peer `@jugaaadi/advance-scroll-input`. See [Fields mode](#fields-mode). |
+| `fieldsToggle` | `boolean` | `false` | Show the fields switch when `fields` or nonempty `fieldRows` are supplied. |
 | `fieldsOpen` | `boolean` | — | Controlled fields-mode state. Omit to let the component own it. |
 | `onFieldsOpenChange` | `(open: boolean) => void` | — | Fires when the fields switch is pressed. |
 | `disabled` | `boolean` | `false` | Ignore all input; ends any gesture in progress. |
