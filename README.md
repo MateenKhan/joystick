@@ -78,7 +78,8 @@ Speed follows the **raw, unclamped** distance from the centre:
 
 ```
 t     = max(0, (dist - deadzone) / (1 - deadzone))     // dist in ring units
-speed = min(maxSpeedMultiplier, t ^ accelExponent)
+pressureFactor = 0.5 + pressure when active, otherwise 1
+speed = min(maxSpeedMultiplier, (t ^ accelExponent) × pressureFactor)
 ```
 
 `dist` is `1.0` when the pointer sits exactly on the ring, and it keeps growing past it — drag 3 ring-radii out and `t` is about 3.1, so a `2.2` exponent gives roughly 12× the speed of the ring edge (capped at `maxSpeedMultiplier`). Only the **visual thumb** clamps to the ring.
@@ -181,6 +182,21 @@ Each `fieldRows` entry:
 | `onClamp` | `(clamped, requested, bound: 'min' \| 'max') => void` | — | Fires when a value is refused — a clamp always says so, never silently. |
 | `disabled` | `boolean` | `false` | |
 
+## Pressure-sensitive movement
+
+In Move mode, hold the stick off-centre and press lightly for small adjustments or more firmly to move faster. This works by default in both `<Joystick />` and `useJoystick()`, including Z movement.
+
+Each drag starts with the usual distance curve. The stick uses pressure only after the browser reports a change greater than 0.02 from the first valid touch or pen reading. Phones with fixed or missing readings keep the same drag speed. Mouse, keyboard, taps and other operations are unchanged.
+
+| Pressure | Speed at the same distance, before the cap |
+| --- | --- |
+| 0.25 | 0.75× |
+| 0.50 | 1× |
+| 0.75 | 1.25× |
+| 1.00 | 1.5× |
+
+The `onChange` delta already includes the speed adjustment. Check `delta.pressure` to see the applied reading. It is absent when using distance alone. To disable pressure, pass `<Joystick pressureSensitive={false} />` or `useJoystick({ pressureSensitive: false })`.
+
 ## Touch
 
 The stick is touch-first, because a joystick that scrolls the pane under it is useless on a phone:
@@ -276,6 +292,7 @@ A light preset ships as a modifier: `<Joystick className="jy-root--light" />`.
 | `onZModeChange` | `(z: boolean) => void` | — | Fires when Z is toggled. |
 | `size` | `number` | `140` | Base diameter in px. |
 | `accelExponent` | `number` | `2.2` | Power applied to the deflection. |
+| `pressureSensitive` | `boolean` | `true` | Adjust Move speed using variable touch or pen pressure. |
 | `maxSpeedMultiplier` | `number` | `6` | Ceiling on the emitted speed. |
 | `deadzone` | `number` | `0.06` | 0–1 fraction of the ring that emits nothing. |
 | `rotateSnapDeg` | `number` | `15` | Snap rotation to this many degrees. `0` = free. |

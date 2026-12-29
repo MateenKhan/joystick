@@ -25,6 +25,7 @@ import {
   computeDelta,
   computeStep,
   dominantAxisOf,
+  isValidPressure,
   resolveTap,
   travelRadius,
 } from './engine';
@@ -48,6 +49,8 @@ export type UseJoystickOptions = {
   deadzone?: number;
   accelExponent?: number;
   maxSpeedMultiplier?: number;
+  /** Use variable touch or pen pressure to adjust move speed. Default true. */
+  pressureSensitive?: boolean;
   rotateSnapDeg?: number;
 
   disabled?: boolean;
@@ -133,7 +136,7 @@ export function useJoystick(options: UseJoystickOptions = {}): UseJoystickResult
   const [state, setState] = useState<JoystickState>(IDLE_STATE);
 
   const elRef = useRef<HTMLElement | null>(null);
-  const rawRef = useRef({ x: 0, y: 0 });
+  const rawRef = useRef<{ x: number; y: number; pressure?: number }>({ x: 0, y: 0 });
   const centerRef = useRef({ x: 0, y: 0 });
   const pointerIdRef = useRef<number | null>(null);
   const draggingRef = useRef(false);
@@ -224,6 +227,7 @@ export function useJoystick(options: UseJoystickOptions = {}): UseJoystickResult
         rawY: raw.y,
         radius: radiusOf(),
         accel: accelOf(),
+        pressure: optsRef.current.pressureSensitive === false ? undefined : raw.pressure,
         ...shapeOf(),
       });
       if (delta) emit(delta, metaRef.current);
@@ -328,6 +332,27 @@ export function useJoystick(options: UseJoystickOptions = {}): UseJoystickResult
         cleanup.fns.push(() => target.removeEventListener(type as string, handler as EventListener, opts));
       };
 
+      // Browsers without a pressure sensor usually send 0.5 during contact.
+      // Some send other constants. Require a change above jitter on this drag.
+      let firstPressure: number | undefined;
+      let variablePressure = false;
+      const readPressure = (e: PointerEvent) => {
+        if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return undefined;
+        const p = e.pressure;
+        if (!isValidPressure(p)) return undefined;
+        firstPressure ??= p;
+        if (Math.abs(p - firstPressure) > 0.02) variablePressure = true;
+        return variablePressure ? p : undefined;
+      };
+
+      const updatePointer = (e: PointerEvent) => {
+        rawRef.current = {
+          x: e.clientX - centerRef.current.x,
+          y: e.clientY - centerRef.current.y,
+          pressure: readPressure(e),
+        };
+      };
+
       const onPointerDown = (e: PointerEvent) => {
         if (optsRef.current.disabled) return;
         /*
@@ -362,7 +387,9 @@ export function useJoystick(options: UseJoystickOptions = {}): UseJoystickResult
 
         const rect = el.getBoundingClientRect();
         centerRef.current = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-        rawRef.current = { x: e.clientX - centerRef.current.x, y: e.clientY - centerRef.current.y };
+        firstPressure = undefined;
+        variablePressure = false;
+        updatePointer(e);
         downPointRef.current = { x: e.clientX, y: e.clientY };
         pointerIdRef.current = e.pointerId;
         draggingRef.current = true;
@@ -395,7 +422,7 @@ export function useJoystick(options: UseJoystickOptions = {}): UseJoystickResult
       const onPointerMove = (e: PointerEvent) => {
         if (!draggingRef.current || e.pointerId !== pointerIdRef.current) return;
         e.preventDefault();
-        rawRef.current = { x: e.clientX - centerRef.current.x, y: e.clientY - centerRef.current.y };
+        updatePointer(e);
         metaRef.current = metaOf(e);
         if (!armedRef.current) {
           const moved = Math.hypot(e.clientX - downPointRef.current.x, e.clientY - downPointRef.current.y);
