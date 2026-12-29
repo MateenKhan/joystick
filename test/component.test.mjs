@@ -266,6 +266,82 @@ test('ignores a second pointer while one is already dragging', async () => {
 });
 
 // ── J-04 ────────────────────────────────────────────────────────────────────
+group('pressure-sensitive movement');
+
+// Hold the same offset and change only the pressure. Read the next emitted
+// frame so the test does not depend on how many frames a timer happens to run.
+async function pressureFrame(ui, pointerType, pressure) {
+  const count = ui.events.change.length;
+  ui.base.dispatchEvent(pointer('pointermove', 32, 0, { pointerType, pressure }));
+  await new Promise(requestAnimationFrame);
+  assert.ok(ui.events.change.length > count);
+  return ui.events.change.at(-1);
+}
+
+for (const pointerType of ['touch', 'pen']) {
+  test(`variable ${pointerType} pressure changes speed without moving the thumb`, async () => {
+    const ui = await mount();
+    ui.base.dispatchEvent(pointer('pointerdown', 32, 0, { pointerType, pressure: 0.5 }));
+    const normal = await pressureFrame(ui, pointerType, 0.5);
+    const light = await pressureFrame(ui, pointerType, 0.25);
+    const firm = await pressureFrame(ui, pointerType, 0.875);
+    assert.equal(normal.pressure, undefined);
+    assert.equal(light.pressure, 0.25);
+    assert.equal(firm.pressure, 0.875);
+    assert.ok(Math.abs(light.x / normal.x - 0.75) < 1e-6);
+    assert.ok(Math.abs(firm.x / normal.x - 1.375) < 1e-6);
+    assert.equal(firm.magnitude, light.magnitude);
+    assert.equal((await pressureFrame(ui, pointerType, 0)).x, normal.x);
+    ui.base.dispatchEvent(pointer('pointerup', 32, 0, { pointerType }));
+    assert.equal(ui.events.end[0].total.x, ui.events.change.reduce((sum, d) => sum + d.x, 0));
+    ui.unmount();
+  });
+}
+
+test('fixed, noisy and unavailable pressure retain the original drag speed', async () => {
+  const ui = await mount();
+  const start = (pointerType, pressure) =>
+    ui.base.dispatchEvent(pointer('pointerdown', 32, 0, { pointerType, pressure }));
+  start('mouse', 0.1);
+  const base = await pressureFrame(ui, 'mouse', 1);
+  assert.equal(base.pressure, undefined);
+  ui.base.dispatchEvent(pointer('pointerup', 32, 0));
+  for (const value of [0, 0.5, 1, 0.3]) {
+    start('touch', value);
+    const fixed = await pressureFrame(ui, 'touch', value);
+    assert.equal(fixed.x, base.x);
+    assert.equal(fixed.pressure, undefined);
+    const noisy = await pressureFrame(ui, 'touch', Math.max(0, value - 0.01));
+    assert.equal(noisy.x, base.x);
+    ui.base.dispatchEvent(pointer('pointerup', 32, 0, { pointerType: 'touch' }));
+  }
+  ui.unmount();
+});
+
+test('pressure detection resets after cancellation and ignores a second finger', async () => {
+  const ui = await mount();
+  const touch = { pointerType: 'touch', pressure: 1 };
+  ui.base.dispatchEvent(pointer('pointerdown', 32, 0, touch));
+  assert.equal((await pressureFrame(ui, 'touch', 0.25)).pressure, 0.25);
+  ui.base.dispatchEvent(pointer('pointercancel', 32, 0, touch));
+  ui.base.dispatchEvent(pointer('pointerdown', 32, 0, touch));
+  ui.base.dispatchEvent(pointer('pointermove', 32, 0, { ...touch, pointerId: 8, pressure: 0.25 }));
+  assert.equal((await pressureFrame(ui, 'touch', 1)).pressure, undefined);
+  ui.base.dispatchEvent(pointer('pointerup', 32, 0, touch));
+  ui.unmount();
+});
+
+test('pressureSensitive=false keeps variable pressure on the distance curve', async () => {
+  const ui = await mount({ pressureSensitive: false });
+  ui.base.dispatchEvent(pointer('pointerdown', 32, 0, { pointerType: 'touch', pressure: 0.1 }));
+  const light = await pressureFrame(ui, 'touch', 0.25);
+  const firm = await pressureFrame(ui, 'touch', 1);
+  assert.equal(firm.pressure, undefined);
+  assert.equal(light.x, firm.x);
+  ui.base.dispatchEvent(pointer('pointerup', 32, 0, { pointerType: 'touch' }));
+  ui.unmount();
+});
+
 group('J-04 drag past the ring keeps accelerating');
 
 test('the emitted speed grows past the ring while the thumb clamps to it', async () => {

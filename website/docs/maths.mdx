@@ -29,6 +29,12 @@ Raise `accelExponent` and the centre gets flatter — more travel before anythin
 
 `maxSpeedMultiplier` is the ceiling: how much faster the edge is than the centre.
 
+## Pressure-sensitive movement
+
+In Move mode, hold the stick away from the centre and vary finger or pen pressure. A reading of 0.25 gives 0.75× speed and 0.75 gives 1.25× speed, subject to `maxSpeedMultiplier`. Direction and thumb travel stay the same.
+
+Each drag starts with distance alone. Pressure activates once a valid reading differs from the first by more than 0.02. Phones that report fixed or missing pressure keep the original curve. Check `delta.pressure` in `onChange` to see when pressure is active. Set `pressureSensitive={false}` to disable it.
+
 ## Exported functions
 
 All pure. No React, no DOM.
@@ -36,7 +42,7 @@ All pure. No React, no DOM.
 | Function | |
 | --- | --- |
 | `deflection(x, y, radius)` | 0–1 deflection from a thumb offset |
-| `speedFor(t, accel)` | the curve — deflection to speed multiplier |
+| `speedFor(dist, accel, pressure?)` | distance and optional pressure to speed multiplier |
 | `computeDelta(input)` | a full per-frame delta from pointer state |
 | `computeStep(...)` | one keyboard/tap step |
 | `snapRadians(rad, deg)` | snap an angle to a grid |

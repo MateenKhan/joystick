@@ -78,6 +78,32 @@ test('a deadzone of 0 passes distance straight through', () => {
 });
 
 // ── J-04: farther = faster ──────────────────────────────────────────────────
+group('pressure and move speed');
+
+test('pressure scales speed before the cap and preserves the deadzone', () => {
+  assert.equal(speedFor(1, {}, 0.25), 0.75);
+  assert.equal(speedFor(1, {}, 0.5), 1);
+  assert.equal(speedFor(1, {}, 1), 1.5);
+  assert.equal(speedFor(1, { maxSpeedMultiplier: 1.1 }, 1), 1.1);
+  assert.equal(speedFor(0.03, {}, 1), 0);
+  for (const p of [undefined, 0, -1, NaN, Infinity, 1.1]) {
+    assert.equal(speedFor(1, {}, p), speedFor(1));
+  }
+});
+
+test('pressure preserves direction, deflection and Z routing and only affects move', () => {
+  const input = { ...BASE, rawX: RADIUS * 0.6, rawY: -RADIUS * 0.8 };
+  const base = computeDelta(input);
+  const hard = computeDelta({ ...input, pressure: 1 });
+  assert.ok(Math.abs(hard.x - base.x * 1.5) < 1e-9);
+  assert.ok(Math.abs(hard.y - base.y * 1.5) < 1e-9);
+  assert.equal(hard.magnitude, base.magnitude);
+  assert.equal(computeDelta({ ...input, pressure: 1, zMode: true }).z, hard.y);
+  for (const operation of ['rotate', 'scale', 'extrude', 'fillet']) {
+    assert.deepEqual(computeDelta({ ...input, operation, pressure: 1 }), computeDelta({ ...input, operation }));
+  }
+});
+
 group('J-04 farther = faster');
 
 test('speed is monotonically increasing with distance', () => {

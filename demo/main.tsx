@@ -23,6 +23,8 @@ function App() {
   const [lines, setLines] = useState<LogLine[]>([]);
   const [accelExponent, setAccelExponent] = useState(2.2);
   const [maxSpeed, setMaxSpeed] = useState(6);
+  const [pressureSensitive, setPressureSensitive] = useState(true);
+  const [pressure, setPressure] = useState<number>();
   const [deadzone, setDeadzone] = useState(0.06);
   const [snap, setSnap] = useState(15);
   const [showAll, setShowAll] = useState(false);
@@ -50,6 +52,7 @@ function App() {
 
   const onChange = useCallback((d: JoystickDelta) => {
     frames.current += 1;
+    setPressure(d.pressure);
     setPos((p) => ({
       x: Math.max(-140, Math.min(140, p.x + d.x * 4)),
       y: Math.max(-140, Math.min(140, p.y + d.y * 4)),
@@ -66,6 +69,7 @@ function App() {
         )}, ${s.total.z.toFixed(1)}) ${Math.round(s.durationMs)}ms · ${frames.current} frames`,
       );
       frames.current = 0;
+      setPressure(undefined);
     },
     [log],
   );
@@ -73,7 +77,9 @@ function App() {
   // A second, headless stick to prove the hook stands on its own.
   const headless = useJoystick({
     size: 90,
-    onChange: (d) => onChange(d),
+    pressureSensitive,
+    onChange,
+    onEnd,
     onStart: () => log('headless onStart', ''),
   });
 
@@ -82,8 +88,8 @@ function App() {
       <h1>@jugaaadi/joystick</h1>
       <p className="sub">
         Drag past the ring — it keeps accelerating while the thumb stays inside. Arrow keys step,
-        Shift for ×10, Escape cancels. The page below is deliberately tall: a touch drag on the
-        stick must not scroll it.
+        Shift for ×10, Escape cancels. In Move mode, vary finger or pen pressure at a fixed
+        distance. If your device reports it, the speed multiplier appears below the shelf.
       </p>
 
       <div className="cols">
@@ -97,6 +103,12 @@ function App() {
               />
             </div>
             <div className="readout">
+              <div style={{ gridColumn: '1 / -1' }}>
+                <span>Move speed</span>{' '}
+                {pressure === undefined
+                  ? 'Drag distance only'
+                  : `Drag distance × ${(0.5 + pressure).toFixed(2)} (pressure)`}
+              </div>
               <div>
                 <span>x</span> {pos.x.toFixed(1)}
               </div>
@@ -205,6 +217,14 @@ function App() {
                 <output>{snap}</output>
               </label>
               <label>
+                pressureSensitive
+                <input
+                  type="checkbox"
+                  checked={pressureSensitive}
+                  onChange={(e) => setPressureSensitive(e.target.checked)}
+                />
+              </label>
+              <label>
                 all operations
                 <input
                   type="checkbox"
@@ -255,6 +275,7 @@ function App() {
           operations={showAll ? ['move', 'rotate', 'scale', 'extrude', 'fillet'] : undefined}
           accelExponent={accelExponent}
           maxSpeedMultiplier={maxSpeed}
+          pressureSensitive={pressureSensitive}
           deadzone={deadzone}
           rotateSnapDeg={snap}
           onStart={(e) => log('onStart', `${e.pointerType} · ${e.source}`)}

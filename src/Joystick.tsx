@@ -111,6 +111,8 @@ export type JoystickProps = {
   size?: number; // px, default 140
   accelExponent?: number; // default 2.2
   maxSpeedMultiplier?: number; // default 6
+  /** Use variable touch or pen pressure to adjust move speed. Default true. */
+  pressureSensitive?: boolean;
   deadzone?: number; // 0–1, default 0.06
   /** Snap rotation to this many degrees. 0 = free. Default 15. */
   rotateSnapDeg?: number;
@@ -228,6 +230,7 @@ export function Joystick(props: JoystickProps): ReactElement {
     size = DEFAULT_SIZE,
     accelExponent = DEFAULT_ACCEL_EXPONENT,
     maxSpeedMultiplier = DEFAULT_MAX_SPEED_MULTIPLIER,
+    pressureSensitive,
     deadzone = DEFAULT_DEADZONE,
     rotateSnapDeg = DEFAULT_ROTATE_SNAP_DEG,
     fields,
@@ -271,6 +274,7 @@ export function Joystick(props: JoystickProps): ReactElement {
     deadzone,
     accelExponent,
     maxSpeedMultiplier,
+    pressureSensitive,
     rotateSnapDeg,
     disabled,
     keyStep,

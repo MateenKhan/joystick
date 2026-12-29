@@ -62,6 +62,7 @@ type JoystickDelta = {
   z: number;
   operation: JoystickOperation;
   magnitude: number;  // 0–1 deflection, BEFORE the acceleration curve
+  pressure?: number;  // applied touch or pen pressure, Move only
   angle?: number;     // radians; `rotate` only, already snapped
 };
 ```
@@ -69,6 +70,8 @@ type JoystickDelta = {
 - **`x` / `y` / `z`** are the emitted vector. `1.0` on an axis means one
   ring-radius of deflection per frame; multiply by whatever your app calls a
   unit. Screen-up is `+y`, screen-right is `+x`.
+- **`pressure`** is present only for Move frames with variable pressure. The
+  vector already includes the adjustment. Continue using `x`, `y` and `z` directly.
 - **`magnitude`** is not the length of that vector. It is the raw deflection
   before the curve, clamped to `0–1` — for meters, haptics and opacity.
 - **`angle`** is present only for `rotate`.

@@ -57,16 +57,22 @@ export function deflection(dist: number, deadzone = DEFAULT_DEADZONE): number {
 }
 
 /**
- * The speed curve: `t^accelExponent`, capped at `maxSpeedMultiplier`.
+ * Pressure scales the distance curve before the speed cap. 0.5 is neutral.
  *
  * Precise and slow near the centre, and it keeps climbing well past the ring
  * so the same control does a 2mm nudge and a 300mm shove.
  */
-export function speedFor(dist: number, cfg: Partial<AccelConfig> = {}): number {
+export function speedFor(dist: number, cfg: Partial<AccelConfig> = {}, pressure?: number): number {
   const { deadzone, accelExponent, maxSpeedMultiplier } = { ...DEFAULT_ACCEL, ...cfg };
   const t = deflection(dist, deadzone);
   if (t <= 0) return 0;
-  return Math.min(maxSpeedMultiplier, Math.pow(t, accelExponent));
+  const factor = isValidPressure(pressure) ? 0.5 + pressure : 1;
+  return Math.min(maxSpeedMultiplier, Math.pow(t, accelExponent) * factor);
+}
+
+/** Zero means no contact. Ignore missing or invalid readings as well. */
+export function isValidPressure(value: number | undefined): value is number {
+  return typeof value === 'number' && value > 0 && value <= 1;
 }
 
 /** Wrap an angle into `(-PI, PI]`. */
@@ -123,6 +129,8 @@ export type DeltaInput = {
   zMode: boolean;
   rotateSnapDeg: number;
   accel?: Partial<AccelConfig>;
+  /** A confirmed variable pressure sample for move, in (0, 1]. */
+  pressure?: number;
 };
 
 /**
@@ -140,7 +148,8 @@ export function computeDelta(input: DeltaInput): JoystickDelta | null {
   const dist = Math.hypot(ux, uy);
   if (dist === 0) return null;
 
-  const speed = speedFor(dist, accel);
+  const pressure = operation === 'move' ? input.pressure : undefined;
+  const speed = speedFor(dist, accel, pressure);
   if (speed === 0) return null;
 
   let angle = Math.atan2(uy, ux);
@@ -165,6 +174,7 @@ export function computeDelta(input: DeltaInput): JoystickDelta | null {
     ...mapped,
     operation,
     magnitude: Math.min(1, dist),
+    ...(isValidPressure(pressure) ? { pressure } : null),
     ...(operation === 'rotate' ? { angle } : null),
   };
 }

@@ -23,6 +23,8 @@ export type JoystickDelta = {
   operation: JoystickOperation;
   /** 0–1 deflection, before the acceleration curve. Clamped at the ring. */
   magnitude: number;
+  /** Normalized touch or pen pressure, present only when applied to this move. */
+  pressure?: number;
   /**
    * Direction of travel in radians, CCW from screen-right. Only present for
    * `rotate`, where it is snapped to `rotateSnapDeg`.

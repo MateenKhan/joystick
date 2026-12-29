@@ -72,8 +72,15 @@ Note the remap is applied to the numerator only — `t` is **not** clamped above
 ## 4. The speed curve
 
 ```
-speed = min(maxSpeedMultiplier, t ^ accelExponent)
+pressureFactor = 0.5 + pressure when active, otherwise 1
+speed = min(maxSpeedMultiplier, (t ^ accelExponent) × pressureFactor)
 ```
+
+For Move, the hook waits for touch or pen pressure to vary by more than 0.02
+from the first valid reading of each drag. A fixed reading gives the same
+distance curve as before. Only values above 0 and at most 1 are valid.
+Pressure changes speed while direction, deadzone and thumb travel stay fixed.
+The examples below use a pressure factor of 1.
 
 Three properties, all of them load-bearing:
 
@@ -121,7 +128,7 @@ comfortably inside a thumb's reach.
 | Less jitter from a shaky hand or a stylus | Raise `deadzone` (0.12) |
 | No deadzone at all | `deadzone={0}` — `t` becomes `dist` |
 
-`speedFor(dist, { deadzone, accelExponent, maxSpeedMultiplier })` is exported.
+`speedFor(dist, { deadzone, accelExponent, maxSpeedMultiplier }, pressure?)` is exported.
 
 ---
 
