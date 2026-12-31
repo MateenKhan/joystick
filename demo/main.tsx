@@ -9,7 +9,7 @@ import { StrictMode, useCallback, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DimensionInput, Unit } from '@jugaaadi/advance-scroll-input';
 import '@jugaaadi/advance-scroll-input/styles.css';
-import { Joystick, useJoystick } from '../src/index';
+import { DEFAULT_ACCEL_EXPONENT, Joystick, useJoystick } from '../src/index';
 import type { Axis, JoystickDelta, JoystickGestureSummary } from '../src/index';
 import '../src/joystick.css';
 import './demo.css';
@@ -21,8 +21,9 @@ let logId = 0;
 function App() {
   const [pos, setPos] = useState({ x: 0, y: 0, z: 0 });
   const [lines, setLines] = useState<LogLine[]>([]);
-  const [accelExponent, setAccelExponent] = useState(2.2);
+  const [accelExponent, setAccelExponent] = useState<number>(DEFAULT_ACCEL_EXPONENT);
   const [maxSpeed, setMaxSpeed] = useState(6);
+  const [multipliers, setMultipliers] = useState({ speedMultiplier: 1, zoomMultiplier: 1, pressureMultiplier: 1 });
   const [pressureSensitive, setPressureSensitive] = useState(true);
   const [pressure, setPressure] = useState<number>();
   const [deadzone, setDeadzone] = useState(0.06);
@@ -77,6 +78,7 @@ function App() {
   // A second, headless stick to prove the hook stands on its own.
   const headless = useJoystick({
     size: 90,
+    ...multipliers,
     pressureSensitive,
     onChange,
     onEnd,
@@ -89,7 +91,7 @@ function App() {
       <p className="sub">
         Drag past the ring — it keeps accelerating while the thumb stays inside. Arrow keys step,
         Shift for ×10, Escape cancels. In Move mode, vary finger or pen pressure at a fixed
-        distance. If your device reports it, the speed multiplier appears below the shelf.
+        distance. If your device reports it, the pressure reading appears below the shelf.
       </p>
 
       <div className="cols">
@@ -104,10 +106,10 @@ function App() {
             </div>
             <div className="readout">
               <div style={{ gridColumn: '1 / -1' }}>
-                <span>Move speed</span>{' '}
+                <span>Pressure</span>{' '}
                 {pressure === undefined
-                  ? 'Drag distance only'
-                  : `Drag distance × ${(0.5 + pressure).toFixed(2)} (pressure)`}
+                  ? 'Inactive'
+                  : pressure.toFixed(2)}
               </div>
               <div>
                 <span>x</span> {pos.x.toFixed(1)}
@@ -168,6 +170,17 @@ function App() {
           <div className="card">
             <h2>Knobs</h2>
             <div className="knobs">
+              {(['speedMultiplier', 'zoomMultiplier', 'pressureMultiplier'] as const).map((key) => (
+                <label key={key}>
+                  {key}
+                  <input type="range" min="0" max="3" step="0.1" value={multipliers[key]}
+                    onChange={(e) => {
+                      const value = Number(e.target.value);
+                      setMultipliers((current) => ({ ...current, [key]: value }));
+                    }} />
+                  <output>{multipliers[key].toFixed(1)}×</output>
+                </label>
+              ))}
               <label>
                 accelExponent
                 <input
@@ -273,6 +286,7 @@ function App() {
             </label>
           ))}
           operations={showAll ? ['move', 'rotate', 'scale', 'extrude', 'fillet'] : undefined}
+          {...multipliers}
           accelExponent={accelExponent}
           maxSpeedMultiplier={maxSpeed}
           pressureSensitive={pressureSensitive}

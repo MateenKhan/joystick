@@ -83,7 +83,10 @@ Strip it down instead — one axis, no switcher, no Z:
 | `axes` | `Axis[]` | `['x','y']` | Which axes the stick drives. |
 | `zToggle` / `zMode` / `onZModeChange` | `boolean` | `true` | Z as a toggle rather than a third axis. |
 | `size` | `number` | `140` | Diameter in px. |
-| `accelExponent` | `number` | `2.2` | Curve shape past the ring. |
+| `accelExponent` | `number` | Move `2.8`, others `2.2` | Override the curve for all operations. |
+| `speedMultiplier` | `number` | `1` | Base Move drag speed. |
+| `zoomMultiplier` | `number` | `1` | App-supplied zoom factor for Move. |
+| `pressureMultiplier` | `number` | `1` | Strength of the response around neutral pressure. |
 | `maxSpeedMultiplier` | `number` | `6` | Ceiling on the acceleration. |
 | `deadzone` | `number` | `0.06` | 0–1, ignored deflection near centre. |
 | `rotateSnapDeg` | `number` | `15` | Rotation snap. `0` = free. |

@@ -18,7 +18,7 @@ import type {
   JoystickOperation,
 } from './events';
 import {
-  DEFAULT_ACCEL_EXPONENT,
+  type MoveMultipliers,
   DEFAULT_DEADZONE,
   DEFAULT_MAX_SPEED_MULTIPLIER,
   DEFAULT_ROTATE_SNAP_DEG,
@@ -87,7 +87,7 @@ export type JoystickLabels = {
   fieldsSwitchTitleClosed?: string;
 };
 
-export type JoystickProps = {
+export type JoystickProps = MoveMultipliers & {
   /**
    * Which operations are offered. DEFAULT: `['move']` only.
    *
@@ -109,7 +109,7 @@ export type JoystickProps = {
   onZModeChange?: (zMode: boolean) => void;
 
   size?: number; // px, default 140
-  accelExponent?: number; // default 2.2
+  accelExponent?: number; // Move defaults to 2.8, other operations to 2.2
   maxSpeedMultiplier?: number; // default 6
   /** Use variable touch or pen pressure to adjust move speed. Default true. */
   pressureSensitive?: boolean;
@@ -228,8 +228,11 @@ export function Joystick(props: JoystickProps): ReactElement {
     zMode: zModeProp,
     onZModeChange,
     size = DEFAULT_SIZE,
-    accelExponent = DEFAULT_ACCEL_EXPONENT,
+    accelExponent,
     maxSpeedMultiplier = DEFAULT_MAX_SPEED_MULTIPLIER,
+    speedMultiplier,
+    zoomMultiplier,
+    pressureMultiplier,
     pressureSensitive,
     deadzone = DEFAULT_DEADZONE,
     rotateSnapDeg = DEFAULT_ROTATE_SNAP_DEG,
@@ -274,6 +277,9 @@ export function Joystick(props: JoystickProps): ReactElement {
     deadzone,
     accelExponent,
     maxSpeedMultiplier,
+    speedMultiplier,
+    zoomMultiplier,
+    pressureMultiplier,
     pressureSensitive,
     rotateSnapDeg,
     disabled,

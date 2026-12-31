@@ -104,7 +104,66 @@ test('pressure preserves direction, deflection and Z routing and only affects mo
   }
 });
 
+group('configurable Move drag multipliers');
+
+test('speed and zoom combine with pressure before the final cap', () => {
+  const cfg = { speedMultiplier: 1.5, zoomMultiplier: 0.5, pressureMultiplier: 2 };
+  assert.equal(speedFor(1, cfg), 0.75);
+  assert.equal(speedFor(1, cfg, 0.5), 0.75);
+  assert.equal(speedFor(1, cfg, 0.25), 0.375);
+  assert.equal(speedFor(1, cfg, 0.75), 1.125);
+  assert.equal(speedFor(1, { ...cfg, maxSpeedMultiplier: 1 }, 0.75), 1);
+  assert.equal(speedFor(1.5, { zoomMultiplier: 0.25 }), speedFor(1.5) * 0.25);
+  assert.equal(speedFor(0.03, cfg, 1), 0);
+});
+
+test('zero and invalid factors never reverse movement or invent pressure', () => {
+  assert.equal(speedFor(1, { speedMultiplier: 0 }), 0);
+  assert.equal(speedFor(1, { zoomMultiplier: 0 }), 0);
+  assert.equal(speedFor(1, { pressureMultiplier: 0 }, 0.9), 1);
+  assert.equal(speedFor(1, { pressureMultiplier: 4 }, 0.1), 0);
+  for (const value of [-1, Infinity, NaN]) {
+    const cfg = { speedMultiplier: value, zoomMultiplier: value, pressureMultiplier: value };
+    assert.equal(speedFor(1, cfg, 0.75), 1.25);
+  }
+});
+
+test('Move factors scale the vector including Z, without changing thumb travel or other operations', () => {
+  const input = { ...BASE, rawX: 0, rawY: -RADIUS, zMode: true, pressure: 0.75 };
+  const accel = { speedMultiplier: 2, zoomMultiplier: 0.75, pressureMultiplier: 2 };
+  const delta = computeDelta({ ...input, accel });
+  assert.equal(delta.z, 2.25);
+  assert.equal(delta.magnitude, 1);
+  assert.equal(delta.pressure, 0.75);
+  assert.equal(computeDelta({ ...input, accel: { pressureMultiplier: 0 } }).pressure, undefined);
+  assert.equal(computeDelta({ ...input, accel: { speedMultiplier: 0 } }), null);
+  for (const operation of ['rotate', 'scale', 'extrude', 'fillet']) {
+    assert.deepEqual(computeDelta({ ...input, operation, accel }), computeDelta({ ...input, operation }));
+  }
+});
+
 group('J-04 farther = faster');
+
+test('Move gives fine control inside the ring and accelerates beyond it', () => {
+  for (const [dist, expected] of [[0.25, 0.01137], [0.5, 0.11937], [1, 1], [1.5, 3.30109], [2, 6]]) {
+    const input = { ...BASE, rawX: RADIUS * dist, rawY: 0 };
+    assert.ok(Math.abs(speedFor(dist) - expected) < 0.00001);
+    assert.ok(Math.abs(computeDelta(input).x - expected) < 0.00001);
+  }
+});
+
+test('explicit exponents and non-Move operations keep their own response', () => {
+  for (const dist of [0.5, 1.5]) {
+    const input = { ...BASE, rawX: RADIUS * dist, rawY: 0 };
+    const legacy = Math.pow(deflection(dist), 2.2);
+    assert.ok(Math.abs(computeDelta({ ...input, accel: { accelExponent: 2.2 } }).x - legacy) < 1e-9);
+    for (const operation of ['rotate', 'scale', 'extrude', 'fillet']) {
+      assert.ok(Math.abs(computeDelta({ ...input, operation }).x - legacy) < 1e-9);
+      const custom = computeDelta({ ...input, operation, accel: { accelExponent: 1 } });
+      assert.ok(Math.abs(custom.x - deflection(dist)) < 1e-9);
+    }
+  }
+});
 
 test('speed is monotonically increasing with distance', () => {
   let previous = -1;
@@ -127,7 +186,7 @@ test('speed is capped at maxSpeedMultiplier', () => {
 });
 
 test('the exponent gives a precise centre and a sharp edge', () => {
-  // At half deflection a 2.2 exponent should emit well under half speed.
+  // Half of the usable travel should emit well under half speed.
   const half = speedFor(0.5 * (1 - DEFAULT_DEADZONE) + DEFAULT_DEADZONE);
   assert.ok(half < 0.3, `expected < 0.3, got ${half}`);
   assert.ok(Math.abs(half - Math.pow(0.5, DEFAULT_ACCEL_EXPONENT)) < 1e-12);
