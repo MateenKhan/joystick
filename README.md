@@ -82,18 +82,18 @@ pressureFactor = 0.5 + pressure when active, otherwise 1
 speed = min(maxSpeedMultiplier, (t ^ accelExponent) × pressureFactor)
 ```
 
-`dist` is `1.0` when the pointer sits exactly on the ring, and it keeps growing past it — drag 3 ring-radii out and `t` is about 3.1, so a `2.2` exponent gives roughly 12× the speed of the ring edge (capped at `maxSpeedMultiplier`). Only the **visual thumb** clamps to the ring.
+Move uses an exponent of `2.8` from version 0.0.7. Small drags give finer control. The ring stays at 1× speed, and dragging beyond it accelerates more quickly. The thumb stays on the ring as the pointer travels farther.
 
-The power curve is what makes it precise: half-way along the usable travel (`t = 0.5`) emits `0.5^2.2 ≈ 0.22` — a fifth of ring-edge speed, not half. Fine control lives in the middle of the stick, where your hand naturally rests; the speed is out at the edges, where you have to reach for it.
+| Distance from centre | Previous Move | New Move |
+| --- | ---: | ---: |
+| Up to 6% (deadzone) | 0 | 0 |
+| 25% | 0.03× | 0.01× |
+| 50% | 0.19× | 0.12× |
+| 100% (ring) | 1.00× | 1.00× |
+| 150% | 2.56× | 3.30× |
+| 200% | 4.92× | 6.00× |
 
-| `dist` (ring units) | Emitted speed (defaults) |
-| ------------------- | ------------------------ |
-| ≤ 0.06 (deadzone)   | 0                        |
-| 0.25                | 0.03                     |
-| 0.50                | 0.19                     |
-| 1.00 (on the ring)  | 1.00                     |
-| 1.50                | 2.56                     |
-| ≥ 2.18              | 6.00 (capped)            |
+These speeds assume neutral or unavailable pressure. Other operations keep their `2.2` exponent. Set `accelExponent={2.2}` to keep the previous Move response too.
 
 ## Interaction model
 
@@ -291,7 +291,7 @@ A light preset ships as a modifier: `<Joystick className="jy-root--light" />`.
 | `zMode` | `boolean` | — | Controlled Z-mode. |
 | `onZModeChange` | `(z: boolean) => void` | — | Fires when Z is toggled. |
 | `size` | `number` | `140` | Base diameter in px. |
-| `accelExponent` | `number` | `2.2` | Power applied to the deflection. |
+| `accelExponent` | `number` | Move `2.8`, others `2.2` | Overrides the curve for all operations. |
 | `pressureSensitive` | `boolean` | `true` | Adjust Move speed using variable touch or pen pressure. |
 | `maxSpeedMultiplier` | `number` | `6` | Ceiling on the emitted speed. |
 | `deadzone` | `number` | `0.06` | 0–1 fraction of the ring that emits nothing. |

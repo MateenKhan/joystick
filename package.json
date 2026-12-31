@@ -1,6 +1,6 @@
 {
   "name": "@jugaaadi/joystick",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "A dark, touch-first analogue joystick for React. Drag past the ring and it keeps accelerating — precise near the centre, fast at the edge. Zero runtime dependencies.",
   "keywords": [
     "react",

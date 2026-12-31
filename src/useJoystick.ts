@@ -16,9 +16,7 @@ import type {
   JoystickOperation,
 } from './events';
 import {
-  DEFAULT_ACCEL_EXPONENT,
   DEFAULT_DEADZONE,
-  DEFAULT_MAX_SPEED_MULTIPLIER,
   DEFAULT_ROTATE_SNAP_DEG,
   DEFAULT_SIZE,
   clampToRing,
@@ -159,15 +157,6 @@ export function useJoystick(options: UseJoystickOptions = {}): UseJoystickResult
     return o.radius ?? travelRadius(o.size ?? DEFAULT_SIZE);
   }, []);
 
-  const accelOf = useCallback(
-    () => ({
-      deadzone: optsRef.current.deadzone ?? DEFAULT_DEADZONE,
-      accelExponent: optsRef.current.accelExponent ?? DEFAULT_ACCEL_EXPONENT,
-      maxSpeedMultiplier: optsRef.current.maxSpeedMultiplier ?? DEFAULT_MAX_SPEED_MULTIPLIER,
-    }),
-    [],
-  );
-
   const shapeOf = useCallback(
     () => ({
       operation: optsRef.current.operation ?? ('move' as JoystickOperation),
@@ -226,14 +215,14 @@ export function useJoystick(options: UseJoystickOptions = {}): UseJoystickResult
         rawX: raw.x,
         rawY: raw.y,
         radius: radiusOf(),
-        accel: accelOf(),
+        accel: optsRef.current,
         pressure: optsRef.current.pressureSensitive === false ? undefined : raw.pressure,
         ...shapeOf(),
       });
       if (delta) emit(delta, metaRef.current);
     };
     frameRef.current = requestAnimationFrame(tick);
-  }, [accelOf, emit, radiusOf, shapeOf]);
+  }, [emit, radiusOf, shapeOf]);
 
   // ── pointer ───────────────────────────────────────────────────────────────
   const clearArmTimer = useCallback(() => {
@@ -289,14 +278,14 @@ export function useJoystick(options: UseJoystickOptions = {}): UseJoystickResult
           radius: radiusOf(),
           axes: shape.axes,
           zMode: shape.zMode,
-          deadzone: accelOf().deadzone,
+          deadzone: optsRef.current.deadzone ?? DEFAULT_DEADZONE,
         });
         if (hit) optsRef.current.onAxisTap(hit.axis, hit.direction);
       }
 
       finishGesture(cancelled, meta);
     },
-    [accelOf, clearArmTimer, finishGesture, radiusOf, shapeOf, stopLoop],
+    [clearArmTimer, finishGesture, radiusOf, shapeOf, stopLoop],
   );
 
   // ── keyboard ──────────────────────────────────────────────────────────────

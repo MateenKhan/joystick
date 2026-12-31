@@ -9,7 +9,8 @@ import type { Axis, JoystickDelta, JoystickOperation } from './events';
 
 export const DEFAULT_SIZE = 140;
 export const DEFAULT_DEADZONE = 0.06;
-export const DEFAULT_ACCEL_EXPONENT = 2.2;
+export const DEFAULT_ACCEL_EXPONENT = 2.8;
+const NON_MOVE_EXPONENT = 2.2;
 export const DEFAULT_MAX_SPEED_MULTIPLIER = 6;
 export const DEFAULT_ROTATE_SNAP_DEG = 15;
 
@@ -63,8 +64,18 @@ export function deflection(dist: number, deadzone = DEFAULT_DEADZONE): number {
  * so the same control does a 2mm nudge and a 300mm shove.
  */
 export function speedFor(dist: number, cfg: Partial<AccelConfig> = {}, pressure?: number): number {
-  const { deadzone, accelExponent, maxSpeedMultiplier } = { ...DEFAULT_ACCEL, ...cfg };
-  const t = deflection(dist, deadzone);
+  return dragSpeed('move', dist, cfg, pressure);
+}
+
+function dragSpeed(
+  operation: JoystickOperation,
+  dist: number,
+  cfg: Partial<AccelConfig> = {},
+  pressure?: number,
+): number {
+  const accelExponent = cfg.accelExponent ?? (operation === 'move' ? DEFAULT_ACCEL_EXPONENT : NON_MOVE_EXPONENT);
+  const maxSpeedMultiplier = cfg.maxSpeedMultiplier ?? DEFAULT_MAX_SPEED_MULTIPLIER;
+  const t = deflection(dist, cfg.deadzone);
   if (t <= 0) return 0;
   const factor = isValidPressure(pressure) ? 0.5 + pressure : 1;
   return Math.min(maxSpeedMultiplier, Math.pow(t, accelExponent) * factor);
@@ -149,7 +160,7 @@ export function computeDelta(input: DeltaInput): JoystickDelta | null {
   if (dist === 0) return null;
 
   const pressure = operation === 'move' ? input.pressure : undefined;
-  const speed = speedFor(dist, accel, pressure);
+  const speed = dragSpeed(operation, dist, accel, pressure);
   if (speed === 0) return null;
 
   let angle = Math.atan2(uy, ux);

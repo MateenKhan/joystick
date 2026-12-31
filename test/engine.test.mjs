@@ -106,6 +106,27 @@ test('pressure preserves direction, deflection and Z routing and only affects mo
 
 group('J-04 farther = faster');
 
+test('Move gives fine control inside the ring and accelerates beyond it', () => {
+  for (const [dist, expected] of [[0.25, 0.01137], [0.5, 0.11937], [1, 1], [1.5, 3.30109], [2, 6]]) {
+    const input = { ...BASE, rawX: RADIUS * dist, rawY: 0 };
+    assert.ok(Math.abs(speedFor(dist) - expected) < 0.00001);
+    assert.ok(Math.abs(computeDelta(input).x - expected) < 0.00001);
+  }
+});
+
+test('explicit exponents and non-Move operations keep their own response', () => {
+  for (const dist of [0.5, 1.5]) {
+    const input = { ...BASE, rawX: RADIUS * dist, rawY: 0 };
+    const legacy = Math.pow(deflection(dist), 2.2);
+    assert.ok(Math.abs(computeDelta({ ...input, accel: { accelExponent: 2.2 } }).x - legacy) < 1e-9);
+    for (const operation of ['rotate', 'scale', 'extrude', 'fillet']) {
+      assert.ok(Math.abs(computeDelta({ ...input, operation }).x - legacy) < 1e-9);
+      const custom = computeDelta({ ...input, operation, accel: { accelExponent: 1 } });
+      assert.ok(Math.abs(custom.x - deflection(dist)) < 1e-9);
+    }
+  }
+});
+
 test('speed is monotonically increasing with distance', () => {
   let previous = -1;
   for (let d = 0.1; d <= 2.2; d += 0.05) {
@@ -127,7 +148,7 @@ test('speed is capped at maxSpeedMultiplier', () => {
 });
 
 test('the exponent gives a precise centre and a sharp edge', () => {
-  // At half deflection a 2.2 exponent should emit well under half speed.
+  // Half of the usable travel should emit well under half speed.
   const half = speedFor(0.5 * (1 - DEFAULT_DEADZONE) + DEFAULT_DEADZONE);
   assert.ok(half < 0.3, `expected < 0.3, got ${half}`);
   assert.ok(Math.abs(half - Math.pow(0.5, DEFAULT_ACCEL_EXPONENT)) < 1e-12);

@@ -82,41 +82,31 @@ distance curve as before. Only values above 0 and at most 1 are valid.
 Pressure changes speed while direction, deadzone and thumb travel stay fixed.
 The examples below use a pressure factor of 1.
 
-Three properties, all of them load-bearing:
+Move and `speedFor()` use an exponent of 2.8. Other operations use 2.2.
+An explicit `accelExponent` overrides either default. For example, at half the
+usable travel (`t = 0.5`), Move gives `0.5^2.8 ≈ 0.144`. At the ring (`t = 1`)
+both curves give 1×. Beyond the ring, the larger exponent accelerates faster.
 
-**It is a power curve, not a line.** A linear stick is either too coarse for a
-2mm nudge or too slow for a 300mm move; you end up adding a "precision" modifier
-key. `t^2.2` gives you both at once, because the derivative near zero is near
-zero — the middle of the stick is fine control, and you only get speed by
-reaching for the rim.
-
-**It is fed by the unclamped distance.** Past the ring, `t > 1`, and the curve
-is still climbing. Nothing snaps, nothing changes mode: you keep pulling and it
-keeps getting faster.
-
-**It is capped.** `maxSpeedMultiplier` stops a full-screen drag on a 4K monitor
-from teleporting the thing you are moving. The cap bites at
+At neutral pressure, the speed reaches its cap at
 
 ```
-dist = maxSpeed^(1/exponent) × (1 - deadzone) + deadzone
+dist = maxSpeedMultiplier^(1/accelExponent) × (1 - deadzone) + deadzone
 ```
 
-which for the defaults is `dist ≈ 2.18` — about 89px from centre at `size=140`,
-comfortably inside a thumb's reach.
+For Move this gives `dist ≈ 1.843`, about 75px from centre at `size=140`.
 
-### The defaults, tabulated
+### Move defaults
 
 | `dist` | `t` | `speed` |
 | --- | --- | --- |
 | 0.06 | 0.000 | 0.00 |
-| 0.25 | 0.202 | 0.03 |
-| 0.50 | 0.468 | 0.19 |
-| 0.75 | 0.734 | 0.51 |
+| 0.25 | 0.202 | 0.01 |
+| 0.50 | 0.468 | 0.12 |
+| 0.75 | 0.734 | 0.42 |
 | 1.00 | 1.000 | 1.00 |
-| 1.50 | 1.532 | 2.56 |
-| 2.00 | 2.064 | 4.92 |
-| 2.18 | 2.255 | 5.98 |
-| 5.00 | 5.255 | 6.00 (capped) |
+| 1.50 | 1.532 | 3.30 |
+| 1.84 | 1.894 | 5.98 |
+| 2.00 | 2.064 | 6.00 (capped) |
 
 ### Tuning
 

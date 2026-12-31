@@ -20,14 +20,14 @@ This is the whole trick: precise near the centre, fast at the edge, no mode swit
 <Demo
   code={`import { speedFor } from '@jugaaadi/joystick';
 
-speedFor(0.5, { exponent: 2.2, maxMultiplier: 6, deadzone: 0.06 });`}
+speedFor(0.5, { accelExponent: 2.8, maxSpeedMultiplier: 6, deadzone: 0.06 });`}
 >
   <CurveDemo />
 </Demo>
 
-Raise `accelExponent` and the centre gets flatter — more travel before anything happens, so fine work is easier and the top end arrives abruptly. Lower it and the response is closer to linear.
+Move defaults to `2.8`. Other operations keep `2.2`. Raising `accelExponent` slows motion inside the ring and increases speed beyond it. The deadzone stays the same.
 
-`maxSpeedMultiplier` is the ceiling: how much faster the edge is than the centre.
+`maxSpeedMultiplier` caps the emitted speed, including any pressure adjustment.
 
 ## Pressure-sensitive movement
 
@@ -41,7 +41,7 @@ All pure. No React, no DOM.
 
 | Function | |
 | --- | --- |
-| `deflection(x, y, radius)` | 0–1 deflection from a thumb offset |
+| `deflection(dist, deadzone)` | Distance after removing the deadzone, exceeding 1 beyond the ring |
 | `speedFor(dist, accel, pressure?)` | distance and optional pressure to speed multiplier |
 | `computeDelta(input)` | a full per-frame delta from pointer state |
 | `computeStep(...)` | one keyboard/tap step |
@@ -66,8 +66,8 @@ Two reasons, both practical.
 ```ts
 // a dial with the joystick's feel, no joystick
 const multiplier = speedFor(dialDeflection, {
-  exponent: 2.2,
-  maxMultiplier: 6,
+  accelExponent: 2.8,
+  maxSpeedMultiplier: 6,
   deadzone: 0.06,
 });
 ```

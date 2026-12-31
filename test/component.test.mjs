@@ -344,6 +344,24 @@ test('pressureSensitive=false keeps variable pressure on the distance curve', as
 
 group('J-04 drag past the ring keeps accelerating');
 
+for (const pointerType of ['mouse', 'touch']) {
+  test(`Move uses the stronger distance curve with fixed ${pointerType} pressure`, async () => {
+    const ui = await mount();
+    const opts = { pointerType, pressure: 0.5 };
+    ui.base.dispatchEvent(pointer('pointerdown', 0, 0, opts));
+    for (const distance of [20, 60]) {
+      ui.base.dispatchEvent(pointer('pointermove', distance, 0, opts));
+      await frames(3);
+      const delta = ui.events.change.at(-1);
+      const t = (distance / RADIUS - 0.06) / 0.94;
+      assert.ok(Math.abs(delta.x - t ** 2.8) < 1e-9);
+      assert.equal(delta.pressure, undefined);
+    }
+    ui.base.dispatchEvent(pointer('pointerup', 60, 0, opts));
+    ui.unmount();
+  });
+}
+
 test('the emitted speed grows past the ring while the thumb clamps to it', async () => {
   const ui = await mount();
   ui.base.dispatchEvent(pointer('pointerdown', 0, 0));

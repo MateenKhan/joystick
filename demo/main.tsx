@@ -9,7 +9,7 @@ import { StrictMode, useCallback, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DimensionInput, Unit } from '@jugaaadi/advance-scroll-input';
 import '@jugaaadi/advance-scroll-input/styles.css';
-import { Joystick, useJoystick } from '../src/index';
+import { DEFAULT_ACCEL_EXPONENT, Joystick, useJoystick } from '../src/index';
 import type { Axis, JoystickDelta, JoystickGestureSummary } from '../src/index';
 import '../src/joystick.css';
 import './demo.css';
@@ -21,7 +21,7 @@ let logId = 0;
 function App() {
   const [pos, setPos] = useState({ x: 0, y: 0, z: 0 });
   const [lines, setLines] = useState<LogLine[]>([]);
-  const [accelExponent, setAccelExponent] = useState(2.2);
+  const [accelExponent, setAccelExponent] = useState<number>(DEFAULT_ACCEL_EXPONENT);
   const [maxSpeed, setMaxSpeed] = useState(6);
   const [pressureSensitive, setPressureSensitive] = useState(true);
   const [pressure, setPressure] = useState<number>();
