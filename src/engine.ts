@@ -28,7 +28,17 @@ export function travelRadius(size: number): number {
   return size * TRAVEL_RATIO;
 }
 
-export type AccelConfig = {
+/** Live Move drag settings. Each defaults to 1 and accepts finite non-negative values. */
+export type MoveMultipliers = {
+  /** Base movement speed. Zero pauses drag movement. */
+  speedMultiplier?: number;
+  /** App-supplied speed factor for the current zoom. */
+  zoomMultiplier?: number;
+  /** Strength of the pressure response around 0.5. Zero disables it. */
+  pressureMultiplier?: number;
+};
+
+export type AccelConfig = MoveMultipliers & {
   /** 0–1. Fraction of the ring radius that emits nothing. */
   deadzone: number;
   /** Power applied to the deadzone-remapped deflection. */
@@ -38,6 +48,9 @@ export type AccelConfig = {
 };
 
 export const DEFAULT_ACCEL: AccelConfig = {
+  speedMultiplier: 1,
+  zoomMultiplier: 1,
+  pressureMultiplier: 1,
   deadzone: DEFAULT_DEADZONE,
   accelExponent: DEFAULT_ACCEL_EXPONENT,
   maxSpeedMultiplier: DEFAULT_MAX_SPEED_MULTIPLIER,
@@ -67,6 +80,10 @@ export function speedFor(dist: number, cfg: Partial<AccelConfig> = {}, pressure?
   return dragSpeed('move', dist, cfg, pressure);
 }
 
+function multiplier(value: number | undefined): number {
+  return value !== undefined && Number.isFinite(value) && value >= 0 ? value : 1;
+}
+
 function dragSpeed(
   operation: JoystickOperation,
   dist: number,
@@ -77,8 +94,17 @@ function dragSpeed(
   const maxSpeedMultiplier = cfg.maxSpeedMultiplier ?? DEFAULT_MAX_SPEED_MULTIPLIER;
   const t = deflection(dist, cfg.deadzone);
   if (t <= 0) return 0;
-  const factor = isValidPressure(pressure) ? 0.5 + pressure : 1;
-  return Math.min(maxSpeedMultiplier, Math.pow(t, accelExponent) * factor);
+  let speed = Math.pow(t, accelExponent);
+  if (operation === 'move') {
+    const base = multiplier(cfg.speedMultiplier);
+    const zoom = multiplier(cfg.zoomMultiplier);
+    const factor = isValidPressure(pressure)
+      ? Math.max(0, 1 + (pressure - 0.5) * multiplier(cfg.pressureMultiplier))
+      : 1;
+    if (base === 0 || zoom === 0 || factor === 0) return 0;
+    speed *= base * zoom * factor;
+  }
+  return Math.min(maxSpeedMultiplier, speed);
 }
 
 /** Zero means no contact. Ignore missing or invalid readings as well. */
@@ -159,7 +185,7 @@ export function computeDelta(input: DeltaInput): JoystickDelta | null {
   const dist = Math.hypot(ux, uy);
   if (dist === 0) return null;
 
-  const pressure = operation === 'move' ? input.pressure : undefined;
+  const pressure = operation === 'move' && accel?.pressureMultiplier !== 0 ? input.pressure : undefined;
   const speed = dragSpeed(operation, dist, accel, pressure);
   if (speed === 0) return null;
 

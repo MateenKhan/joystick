@@ -119,7 +119,7 @@ async function mount(props = {}) {
   window.document.body.appendChild(host);
   const root = createRoot(host);
   const events = { start: [], change: [], end: [], hover: [], tap: [] };
-  root.render(
+  const render = (overrides = {}) => root.render(
     React.createElement(Joystick, {
       size: SIZE,
       onStart: (e) => events.start.push(e),
@@ -127,8 +127,10 @@ async function mount(props = {}) {
       onEnd: (s, e) => events.end.push({ ...s, meta: e }),
       onHover: (h) => events.hover.push(h),
       ...props,
+      ...overrides,
     }),
   );
+  render();
   // React's first render is scheduled, not synchronous — wait for it to land.
   let base = null;
   for (let i = 0; i < 50 && !base; i += 1) {
@@ -138,6 +140,7 @@ async function mount(props = {}) {
   assert.ok(base, 'the component never mounted');
   return {
     host,
+    render,
     base,
     events,
     thumb: () => host.querySelector('.jy-thumb'),
@@ -297,6 +300,25 @@ for (const pointerType of ['touch', 'pen']) {
     ui.unmount();
   });
 }
+
+test('a live zoom change adjusts the same drag, including pressure, without restarting it', async () => {
+  const ui = await mount({ speedMultiplier: 1.5, zoomMultiplier: 0.5, pressureMultiplier: 2 });
+  ui.base.dispatchEvent(pointer('pointerdown', 32, 0, { pointerType: 'touch', pressure: 0.5 }));
+  const fixed = await pressureFrame(ui, 'touch', 0.5);
+  const expected = ((32 / RADIUS - 0.06) / 0.94) ** 2.8 * 0.75;
+  assert.ok(Math.abs(fixed.x - expected) < 1e-9);
+  const firm = await pressureFrame(ui, 'touch', 0.75);
+  assert.ok(Math.abs(firm.x - expected * 1.5) < 1e-9);
+  ui.render({ zoomMultiplier: 1.5 });
+  await frames(3);
+  const zoomed = ui.events.change.at(-1);
+  assert.ok(Math.abs(zoomed.x - firm.x * 3) < 1e-9);
+  assert.equal(zoomed.magnitude, fixed.magnitude);
+  assert.equal(ui.events.start.length, 1);
+  ui.base.dispatchEvent(pointer('pointerup', 32, 0, { pointerType: 'touch' }));
+  assert.equal(ui.events.end.length, 1);
+  ui.unmount();
+});
 
 test('fixed, noisy and unavailable pressure retain the original drag speed', async () => {
   const ui = await mount();

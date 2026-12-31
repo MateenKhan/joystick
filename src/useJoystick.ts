@@ -16,6 +16,7 @@ import type {
   JoystickOperation,
 } from './events';
 import {
+  type MoveMultipliers,
   DEFAULT_DEADZONE,
   DEFAULT_ROTATE_SNAP_DEG,
   DEFAULT_SIZE,
@@ -33,7 +34,7 @@ const DEFAULT_AXES: Axis[] = ['x', 'y'];
 /** Movement (px) that turns a press into a drag rather than a tap. */
 const TAP_SLOP_PX = 4;
 
-export type UseJoystickOptions = {
+export type UseJoystickOptions = MoveMultipliers & {
   /** Base diameter in px. Only used to derive the ring radius. Default 140. */
   size?: number;
   /** Ring radius in px. Overrides the value derived from `size`. */

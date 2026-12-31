@@ -72,28 +72,31 @@ Note the remap is applied to the numerator only — `t` is **not** clamped above
 ## 4. The speed curve
 
 ```
-pressureFactor = 0.5 + pressure when active, otherwise 1
-speed = min(maxSpeedMultiplier, (t ^ accelExponent) × pressureFactor)
+pressureFactor = max(0, 1 + (pressure - 0.5) × pressureMultiplier) when active, otherwise 1
+gain = speedMultiplier × zoomMultiplier × pressureFactor
+speed = min(maxSpeedMultiplier, (t ^ accelExponent) × gain)
 ```
 
 For Move, the hook waits for touch or pen pressure to vary by more than 0.02
 from the first valid reading of each drag. A fixed reading gives the same
 distance curve as before. Only values above 0 and at most 1 are valid.
 Pressure changes speed while direction, deadzone and thumb travel stay fixed.
-The examples below use a pressure factor of 1.
+The three multipliers apply only to Move drags. They default to 1 and ignore
+negative or non-finite values. Zero gain emits no movement. The examples below
+use a gain of 1.
 
 Move and `speedFor()` use an exponent of 2.8. Other operations use 2.2.
 An explicit `accelExponent` overrides either default. For example, at half the
 usable travel (`t = 0.5`), Move gives `0.5^2.8 ≈ 0.144`. At the ring (`t = 1`)
 both curves give 1×. Beyond the ring, the larger exponent accelerates faster.
 
-At neutral pressure, the speed reaches its cap at
+For positive gain and exponent, the speed reaches its cap at
 
 ```
-dist = maxSpeedMultiplier^(1/accelExponent) × (1 - deadzone) + deadzone
+dist = (maxSpeedMultiplier / gain)^(1/accelExponent) × (1 - deadzone) + deadzone
 ```
 
-For Move this gives `dist ≈ 1.843`, about 75px from centre at `size=140`.
+At the Move defaults this gives `dist ≈ 1.843`, about 75px from centre at `size=140`.
 
 ### Move defaults
 
@@ -118,7 +121,7 @@ For Move this gives `dist ≈ 1.843`, about 75px from centre at `size=140`.
 | Less jitter from a shaky hand or a stylus | Raise `deadzone` (0.12) |
 | No deadzone at all | `deadzone={0}` — `t` becomes `dist` |
 
-`speedFor(dist, { deadzone, accelExponent, maxSpeedMultiplier }, pressure?)` is exported.
+`speedFor(dist, config, pressure?)` is exported.
 
 ---
 

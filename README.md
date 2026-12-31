@@ -78,8 +78,9 @@ Speed follows the **raw, unclamped** distance from the centre:
 
 ```
 t     = max(0, (dist - deadzone) / (1 - deadzone))     // dist in ring units
-pressureFactor = 0.5 + pressure when active, otherwise 1
-speed = min(maxSpeedMultiplier, (t ^ accelExponent) × pressureFactor)
+pressureFactor = max(0, 1 + (pressure - 0.5) × pressureMultiplier) when active, otherwise 1
+gain = speedMultiplier × zoomMultiplier × pressureFactor
+speed = min(maxSpeedMultiplier, (t ^ accelExponent) × gain)
 ```
 
 Move uses an exponent of `2.8` from version 0.0.7. Small drags give finer control. The ring stays at 1× speed, and dragging beyond it accelerates more quickly. The thumb stays on the ring as the pointer travels farther.
@@ -94,6 +95,25 @@ Move uses an exponent of `2.8` from version 0.0.7. Small drags give finer contro
 | 200% | 4.92× | 6.00× |
 
 These speeds assume neutral or unavailable pressure. Other operations keep their `2.2` exponent. Set `accelExponent={2.2}` to keep the previous Move response too.
+
+### Tune Move without a new release
+
+Set the multipliers on `<Joystick>` or `useJoystick()`. Each defaults to 1. A new value takes effect on the next drag frame, even while the pointer stays still.
+
+```tsx
+<Joystick
+  speedMultiplier={1}
+  zoomMultiplier={mmPerPixel / referenceMmPerPixel}
+  pressureMultiplier={1.5}
+  onChange={movePart}
+/>
+```
+
+Pass the speed factor for your camera. For example, use 0.5 when zoomed in and 2 when zoomed out. If your app already scales the emitted vector for zoom, leave `zoomMultiplier` at 1 to avoid applying zoom twice.
+
+`pressureMultiplier` scales the distance from neutral pressure. At 2, readings of 0.25, 0.5 and 0.75 give 0.5×, 1× and 1.5×. A fixed reading or a mouse always uses 1× for pressure. The speed cap applies last.
+
+The three multipliers accept finite non-negative numbers. Invalid values fall back to 1. Zero speed or zoom pauses Move drag frames. Zero pressure strength disables the pressure adjustment. Taps, arrow keys and other operations keep their own settings.
 
 ## Interaction model
 
@@ -292,6 +312,9 @@ A light preset ships as a modifier: `<Joystick className="jy-root--light" />`.
 | `onZModeChange` | `(z: boolean) => void` | — | Fires when Z is toggled. |
 | `size` | `number` | `140` | Base diameter in px. |
 | `accelExponent` | `number` | Move `2.8`, others `2.2` | Overrides the curve for all operations. |
+| `speedMultiplier` | `number` | `1` | Base speed for Move drags. |
+| `zoomMultiplier` | `number` | `1` | Move speed factor supplied by the app for the current zoom. |
+| `pressureMultiplier` | `number` | `1` | Strength of variable pressure around the neutral reading of 0.5. |
 | `pressureSensitive` | `boolean` | `true` | Adjust Move speed using variable touch or pen pressure. |
 | `maxSpeedMultiplier` | `number` | `6` | Ceiling on the emitted speed. |
 | `deadzone` | `number` | `0.06` | 0–1 fraction of the ring that emits nothing. |

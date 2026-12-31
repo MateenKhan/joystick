@@ -27,11 +27,21 @@ speedFor(0.5, { accelExponent: 2.8, maxSpeedMultiplier: 6, deadzone: 0.06 });`}
 
 Move defaults to `2.8`. Other operations keep `2.2`. Raising `accelExponent` slows motion inside the ring and increases speed beyond it. The deadzone stays the same.
 
-`maxSpeedMultiplier` caps the emitted speed, including any pressure adjustment.
+### Live speed settings
+
+Pass these values to the component or hook. Changes apply during a drag. The library multiplies the distance curve by the speed, zoom and pressure factors before applying `maxSpeedMultiplier`.
+
+```tsx
+<Joystick speedMultiplier={1} zoomMultiplier={zoomFactor} pressureMultiplier={1.5} />
+```
+
+All three default to 1. Supply a smaller zoom factor for close work and a larger one for distant views. Leave it at 1 if the app already applies zoom. These settings affect Move drags only. Set speed or zoom to zero to pause movement.
 
 ## Pressure-sensitive movement
 
-In Move mode, hold the stick away from the centre and vary finger or pen pressure. A reading of 0.25 gives 0.75× speed and 0.75 gives 1.25× speed, subject to `maxSpeedMultiplier`. Direction and thumb travel stay the same.
+In Move mode, hold the stick away from the centre and vary finger or pen pressure. With the default settings, a reading of 0.25 gives 0.75× speed and 0.75 gives 1.25× speed, subject to `maxSpeedMultiplier`. Direction and thumb travel stay the same.
+
+A `pressureMultiplier` of 2 doubles the effect relative to a neutral reading of 0.5. Set it to zero to disable pressure. Light pressure can slow movement to a stop without reversing direction.
 
 Each drag starts with distance alone. Pressure activates once a valid reading differs from the first by more than 0.02. Phones that report fixed or missing pressure keep the original curve. Check `delta.pressure` in `onChange` to see when pressure is active. Set `pressureSensitive={false}` to disable it.
 

@@ -120,10 +120,16 @@ export function CurveDemo() {
   const [exp, setExp] = useState<number>(DEFAULT_ACCEL_EXPONENT);
   const [max, setMax] = useState(6);
 
+  const [settings, setSettings] = useState({
+    speedMultiplier: 1, zoomMultiplier: 1, pressureMultiplier: 1, pressure: 0.5,
+  });
+  const { pressure, ...multipliers } = settings;
+  const speedAt = (distance: number, accelExponent: number) =>
+    speedFor(distance, { accelExponent, maxSpeedMultiplier: max, ...multipliers }, pressure);
   const curve = (accelExponent: number) =>
     Array.from({ length: 101 }, (_, i) => {
       const distance = i / 40;
-      const speed = speedFor(distance, { accelExponent, maxSpeedMultiplier: max });
+      const speed = speedAt(distance, accelExponent);
       return `${i === 0 ? 'M' : 'L'}${i * 2.6},${110 - (speed / max) * 100}`;
     }).join(' ');
 
@@ -138,6 +144,17 @@ export function CurveDemo() {
         <path d={curve(exp)} fill="none" stroke="#22d3ee" strokeWidth="2" />
       </svg>
       <div className="demo-sliders">
+        <output>Speed at the ring <b>{speedAt(1, exp).toFixed(2)}×</b></output>
+        {(['speedMultiplier', 'zoomMultiplier', 'pressureMultiplier', 'pressure'] as const).map((key) => (
+          <label key={key}>
+            {key === 'pressure' ? 'Simulated pressure' : key} <b>{settings[key].toFixed(2)}</b>
+            <input type="range" min={key === 'pressure' ? 0.05 : 0} max={key === 'pressure' ? 1 : 3}
+              step="0.05" value={settings[key]} onChange={(e) => {
+                const value = Number(e.target.value);
+                setSettings((current) => ({ ...current, [key]: value }));
+              }} />
+          </label>
+        ))}
         <label>
           accelExponent <b>{exp.toFixed(1)}</b>
           <input type="range" min="1" max="4" step="0.1" value={exp}
@@ -151,7 +168,7 @@ export function CurveDemo() {
       </div>
       <div className="demo-hint">
         Drag distance runs from 0 to 2.5 ring radii. The solid line shows your settings.
-        The dashed line shows the previous 2.2 exponent at the same speed limit.
+        The dashed line uses the 2.2 exponent with the same multipliers and speed limit.
       </div>
     </div>
   );

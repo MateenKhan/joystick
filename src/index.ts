@@ -56,7 +56,7 @@ export {
   DEFAULT_ROTATE_SNAP_DEG,
   DEFAULT_ACCEL,
 } from './engine';
-export type { AccelConfig, AxisVector, DeltaInput } from './engine';
+export type { AccelConfig, AxisVector, DeltaInput, MoveMultipliers } from './engine';
 
 /** Inline SVG icons, exported so a custom shell can match the built-in chrome. */
 export {

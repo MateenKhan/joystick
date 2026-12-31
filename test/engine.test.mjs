@@ -104,6 +104,44 @@ test('pressure preserves direction, deflection and Z routing and only affects mo
   }
 });
 
+group('configurable Move drag multipliers');
+
+test('speed and zoom combine with pressure before the final cap', () => {
+  const cfg = { speedMultiplier: 1.5, zoomMultiplier: 0.5, pressureMultiplier: 2 };
+  assert.equal(speedFor(1, cfg), 0.75);
+  assert.equal(speedFor(1, cfg, 0.5), 0.75);
+  assert.equal(speedFor(1, cfg, 0.25), 0.375);
+  assert.equal(speedFor(1, cfg, 0.75), 1.125);
+  assert.equal(speedFor(1, { ...cfg, maxSpeedMultiplier: 1 }, 0.75), 1);
+  assert.equal(speedFor(1.5, { zoomMultiplier: 0.25 }), speedFor(1.5) * 0.25);
+  assert.equal(speedFor(0.03, cfg, 1), 0);
+});
+
+test('zero and invalid factors never reverse movement or invent pressure', () => {
+  assert.equal(speedFor(1, { speedMultiplier: 0 }), 0);
+  assert.equal(speedFor(1, { zoomMultiplier: 0 }), 0);
+  assert.equal(speedFor(1, { pressureMultiplier: 0 }, 0.9), 1);
+  assert.equal(speedFor(1, { pressureMultiplier: 4 }, 0.1), 0);
+  for (const value of [-1, Infinity, NaN]) {
+    const cfg = { speedMultiplier: value, zoomMultiplier: value, pressureMultiplier: value };
+    assert.equal(speedFor(1, cfg, 0.75), 1.25);
+  }
+});
+
+test('Move factors scale the vector including Z, without changing thumb travel or other operations', () => {
+  const input = { ...BASE, rawX: 0, rawY: -RADIUS, zMode: true, pressure: 0.75 };
+  const accel = { speedMultiplier: 2, zoomMultiplier: 0.75, pressureMultiplier: 2 };
+  const delta = computeDelta({ ...input, accel });
+  assert.equal(delta.z, 2.25);
+  assert.equal(delta.magnitude, 1);
+  assert.equal(delta.pressure, 0.75);
+  assert.equal(computeDelta({ ...input, accel: { pressureMultiplier: 0 } }).pressure, undefined);
+  assert.equal(computeDelta({ ...input, accel: { speedMultiplier: 0 } }), null);
+  for (const operation of ['rotate', 'scale', 'extrude', 'fillet']) {
+    assert.deepEqual(computeDelta({ ...input, operation, accel }), computeDelta({ ...input, operation }));
+  }
+});
+
 group('J-04 farther = faster');
 
 test('Move gives fine control inside the ring and accelerates beyond it', () => {
